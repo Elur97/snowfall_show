@@ -76,10 +76,15 @@ npm run preview    # ビルド結果の確認
 
 ## デプロイ
 
-`main` への push で GitHub Actions（`.github/workflows/pages.yml`）が
-テスト → ビルド → GitHub Pages へデプロイします。
-初回のみ、リポジトリの Settings → Pages → Build and deployment の Source を
-「GitHub Actions」に設定してください。
+ビルド済みサイトは `gh-pages` ブランチに置いてあります。初回のみ、
+リポジトリの Settings → Pages → Build and deployment で
+Source を「Deploy from a branch」、Branch を `gh-pages` / `(root)` に設定してください。
+以降は https://elur97.github.io/snowfall_show/ で公開されます。
+
+更新時は `npm run build` の成果物（`dist/` の中身）を `gh-pages` ブランチへ
+push し直してください。GitHub Actions で自動化する場合は、ワークフロー
+（テスト → ビルド → `actions/deploy-pages`）を追加し、Source を
+「GitHub Actions」に切り替える方法もあります。
 
 `vite.config.ts` の `base: "./"` により、GitHub Pages のプロジェクトサイト
 （`https://<user>.github.io/<repo>/`）以外のサブパス配信でもそのまま動きます。
