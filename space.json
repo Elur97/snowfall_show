@@ -1,8 +1,0 @@
-{
-  "description": "An app that fetches real-time snowfall and snow depth data for locations across Japan and displays it as illustrations on a map, with prefecture and municipality filters.",
-  "entry": "client/dist/index.html",
-  "name": "降雪量イラストマップ",
-  "platformVersion": 33,
-  "runtime": "typescript",
-  "slug": "jiang-xue-liang-irasutomatupu"
-}
