@@ -1,6 +1,8 @@
 /**
- * 地図パネル。OpenStreetMap タイル（日本語地名）を Leaflet で表示し、
+ * 地図パネル。国土地理院の地理院タイル（標準地図）を Leaflet で表示し、
  * その上に観測値の円を重ねる。API キーは不要。
+ * ウェブサイト上でリアルタイムに読み込む利用は出典明示のみで申請不要
+ * （出典表記は地図右下のアトリビューションに表示）。
  *
  * 全国表示では都道府県ごとに集約（円の大きさ＝県内最大値、クリックで絞り込み）。
  * 都道府県・市町村で絞り込んだら地点ごとの円になる。
@@ -162,6 +164,8 @@ function choosePermanentLabels(
 }
 
 const JAPAN_BOUNDS = L.latLngBounds([30.5, 129], [45.8, 146.5]);
+/** パンできる範囲。日本列島の周辺までに制限し、国外へはスクロールできない。 */
+const PAN_BOUNDS = L.latLngBounds([30.0, 128.8], [46.0, 146.8]);
 
 export function MapPanel({
   observations,
@@ -191,13 +195,23 @@ export function MapPanel({
     const map = L.map(containerRef.current, {
       scrollWheelZoom: false, // ページスクロールを邪魔しない。ズームはボタン/ピンチで
       attributionControl: true,
+      maxBounds: PAN_BOUNDS,
+      maxBoundsViscosity: 1, // 範囲の外へは引っ張れない
+      worldCopyJump: false,
+      minZoom: 5,
+      maxZoom: 14,
     });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 18,
+    L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
+      minZoom: 5,
+      maxZoom: 14,
+      bounds: PAN_BOUNDS,
+      noWrap: true,
       attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+        '出典: <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院（地理院タイル）</a>',
     }).addTo(map);
     map.fitBounds(JAPAN_BOUNDS);
+    // 全国が収まる倍率より引けないようにする（国外が大きく映るのを防ぐ）
+    map.setMinZoom(map.getZoom());
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     setZoom(map.getZoom());
