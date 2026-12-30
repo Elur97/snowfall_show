@@ -4,7 +4,7 @@
  * 取得経路（2026-12-30 実測で確認）:
  * - 積雪深・降雪量: 「今後の雪」のアメダス観測値 GeoJSON。
  *   targetTimes.json で解析時刻（basetime == validtime）を特定し、
- *   amds_snowd / amds_snowf03h / amds_snowf06h / amds_snowf24h を取得する。
+ *   amds_snowd / amds_snowf24h を取得する。
  *   remark が "8" の地点だけが有効な観測値（"32767" は非観測）。
  * - 気温: アメダス最新値 map JSON（積雪要素は含まれない）。
  *
@@ -22,8 +22,6 @@ const JMA_BASE = "https://www.jma.go.jp/bosai";
 /** 取得する積雪要素。GeoJSON の properties キーは amds_ を除いた名前。 */
 const SNOW_ELEMENTS = {
   depth: "amds_snowd",
-  snowfall3h: "amds_snowf03h",
-  snowfall6h: "amds_snowf06h",
   snowfall24h: "amds_snowf24h",
 } as const;
 
@@ -170,8 +168,6 @@ export function mergeObservations(
       lng: master?.lng ?? coordinate?.[0] ?? 0,
       altitudeM: master?.altitudeM ?? null,
       depthCm,
-      snowfall3hCm: elements.snowfall3h.values.get(code) ?? null,
-      snowfall6hCm: elements.snowfall6h.values.get(code) ?? null,
       snowfall24hCm: elements.snowfall24h.values.get(code) ?? null,
       tempC: temps.get(code) ?? null,
     });

@@ -189,10 +189,10 @@ export function MapPanel({
 
   return (
     <div>
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eef3f8]">
+      <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[#eef3f8]">
         <div
           ref={containerRef}
-          className="h-[520px] w-full sm:h-[620px]"
+          className="h-[420px] w-full sm:h-[620px]"
           role="img"
           aria-label={
             focus === "japan"

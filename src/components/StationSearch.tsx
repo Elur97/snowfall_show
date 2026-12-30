@@ -44,10 +44,10 @@ export function StationSearch({ observations, onPick }: StationSearchProps) {
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-        className="h-11 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] px-5 text-sm text-[var(--text)] outline-none placeholder:text-[var(--dim)] focus:border-[var(--text)]"
+        className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm text-[var(--text)] outline-none placeholder:text-[var(--dim)] focus:border-[var(--text)]"
       />
       {open && query.trim().length > 0 && (
-        <ul className="absolute inset-x-0 top-full z-10 mt-2 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-lg">
+        <ul className="absolute inset-x-0 top-full z-10 mt-2 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-lg">
           {results.length === 0 ? (
             <li className="px-5 py-3 text-sm text-[var(--dim)]">
               「{query.trim()}」に一致する地点はありません

@@ -78,53 +78,45 @@ export function App() {
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6">
-        {/* ヘッダー行: 観測時刻と更新 */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm text-[var(--dim)]">
+        {/* ヘッダー行: 観測時刻・見出し・更新 */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs text-[var(--dim)]">
               {snow.data?.observedAt
                 ? `気象庁アメダス ${formatObservedAt(snow.data.observedAt)}`
                 : "気象庁アメダス"}
             </p>
-            <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+            <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-tight sm:text-[28px]">
               {scopeLabel}の{metricLabel}
-              {summary.max && summary.maxValueCm !== null && (
-                <span className="ml-3 align-baseline text-[var(--dim)]">
-                  最大{" "}
-                  <span className="text-[var(--text)]">{summary.max.name}</span>{" "}
-                  <span className="tabular-nums text-[var(--text)]">{summary.maxValueCm}cm</span>
-                </span>
-              )}
             </h1>
+            {summary.max && summary.maxValueCm !== null && (
+              <p className="mt-1 text-sm text-[var(--dim)]">
+                最大{" "}
+                <span className="font-medium text-[var(--text)]">{summary.max.name}</span>{" "}
+                <span className="font-semibold tabular-nums text-[var(--text)]">
+                  {summary.maxValueCm}cm
+                </span>
+              </p>
+            )}
           </div>
           <button
             type="button"
             onClick={() => refresh.mutate()}
             disabled={refresh.isPending}
-            className="h-10 shrink-0 rounded-full bg-[var(--text)] px-5 text-sm font-medium text-[var(--bg)] transition-opacity disabled:opacity-40"
+            className="mt-5 h-9 shrink-0 rounded-full border border-[var(--text)] px-4 text-sm font-medium text-[var(--text)] transition-opacity disabled:opacity-40"
           >
             {refresh.isPending ? "取得中…" : "最新に更新"}
           </button>
         </div>
-        <p className="mt-1 text-xs text-[var(--dim)]" role="status">
-          {snow.isFetching
-            ? "気象庁から取得しています…"
-            : snow.isError
-              ? "最新の取得に失敗しました。前回のデータを表示しています。"
-              : snow.data
-                ? "最新のデータを取得しました"
-                : ""}
-        </p>
+        {(snow.isFetching || snow.isError) && (
+          <p className="mt-2 text-xs text-[var(--dim)]" role="status">
+            {snow.isFetching
+              ? "気象庁から取得しています…"
+              : "最新の取得に失敗しました。前回のデータを表示しています。"}
+          </p>
+        )}
 
-        <div className="mt-5 flex flex-col gap-3">
-          <StationSearch
-            observations={observations}
-            onPick={(observation) => {
-              setPrefecture(observation.prefecture);
-              setMunicipality(null);
-              setSelectedCode(observation.code);
-            }}
-          />
+        <div className="mt-6 flex flex-col gap-4 border-t border-[var(--border)] pt-5">
           <FilterBar
             metric={metric}
             onMetricChange={setMetric}
@@ -138,19 +130,27 @@ export function App() {
             municipality={municipality}
             onMunicipalityChange={setMunicipality}
           />
+          <StationSearch
+            observations={observations}
+            onPick={(observation) => {
+              setPrefecture(observation.prefecture);
+              setMunicipality(null);
+              setSelectedCode(observation.code);
+            }}
+          />
         </div>
 
         {/* 集計ストリップ */}
-        <div className="mt-5 grid grid-cols-3 divide-x divide-[var(--border)] border-y border-[var(--border)] py-3">
+        <div className="mt-6 grid grid-cols-3 divide-x divide-[var(--border)] border-y border-[var(--border)] py-3">
           <div className="pr-3">
-            <p className="text-[11px] text-[var(--dim)]">観測地点</p>
+            <p className="text-[11px] text-[var(--dim)]">対象地点</p>
             <p className="text-xl font-semibold tabular-nums tracking-tight">
               {summary.stationCount}
               <span className="ml-0.5 text-xs font-medium text-[var(--dim)]">地点</span>
             </p>
           </div>
           <div className="px-3">
-            <p className="text-[11px] text-[var(--dim)]">1cm以上</p>
+            <p className="text-[11px] text-[var(--dim)]">1cm以上の地点</p>
             <p className="text-xl font-semibold tabular-nums tracking-tight">
               {summary.snowyCount}
               <span className="ml-0.5 text-xs font-medium text-[var(--dim)]">地点</span>
@@ -158,11 +158,11 @@ export function App() {
           </div>
           <div className="pl-3">
             <p className="text-[11px] text-[var(--dim)]">最大</p>
-            <p className="truncate text-xl font-semibold tabular-nums tracking-tight">
+            <p className="text-xl font-semibold tabular-nums tracking-tight">
               {summary.maxValueCm ?? "—"}
               <span className="ml-0.5 text-xs font-medium text-[var(--dim)]">cm</span>
               {summary.max && (
-                <span className="ml-2 text-sm font-medium text-[var(--dim)]">
+                <span className="ml-2 truncate text-sm font-medium text-[var(--dim)]">
                   {summary.max.name}
                 </span>
               )}
@@ -204,7 +204,7 @@ export function App() {
             <div>
               <Suspense
                 fallback={
-                  <div className="flex h-[520px] items-center justify-center rounded-2xl border border-[var(--border)] bg-[#eef3f8] text-sm text-[var(--dim)] sm:h-[620px]">
+                  <div className="flex h-[420px] items-center justify-center rounded-lg border border-[var(--border)] bg-[#eef3f8] text-sm text-[var(--dim)] sm:h-[620px]">
                     地図を読み込んでいます…
                   </div>
                 }

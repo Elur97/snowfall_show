@@ -19,8 +19,6 @@ function observation(partial: Partial<SnowObservation> & { code: string }): Snow
     lng: 138.8,
     altitudeM: 350,
     depthCm: 0,
-    snowfall3hCm: 0,
-    snowfall6hCm: 0,
     snowfall24hCm: 0,
     tempC: -2,
     ...partial,
@@ -40,7 +38,6 @@ describe("levelFor", () => {
   test("降雪量は積雪深と別のしきい値を使う", () => {
     expect(levelFor("snowfall24h", 9).index).toBe(2);
     expect(levelFor("snowfall24h", 46).index).toBe(5);
-    expect(levelFor("snowfall3h", 3).index).toBe(2);
   });
 });
 

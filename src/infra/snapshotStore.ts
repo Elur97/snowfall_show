@@ -8,7 +8,7 @@
 import { z } from "zod";
 import type { SnowSnapshotData } from "./jma";
 
-const STORAGE_KEY = "snowfall-show:last-snapshot:v1";
+const STORAGE_KEY = "snowfall-show:last-snapshot:v2";
 
 const observationSchema = z.object({
   code: z.string(),
@@ -20,8 +20,6 @@ const observationSchema = z.object({
   lng: z.number(),
   altitudeM: z.number().nullable(),
   depthCm: z.number().nullable(),
-  snowfall3hCm: z.number().nullable(),
-  snowfall6hCm: z.number().nullable(),
   snowfall24hCm: z.number().nullable(),
   tempC: z.number().nullable(),
 });

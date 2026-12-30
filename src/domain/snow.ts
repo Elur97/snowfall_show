@@ -17,24 +17,27 @@ export interface SnowObservation {
   /** 標高 (m)。マスタにない地点は null */
   altitudeM: number | null;
   depthCm: number | null;
-  snowfall3hCm: number | null;
-  snowfall6hCm: number | null;
   snowfall24hCm: number | null;
   tempC: number | null;
 }
 
 /** 画面で切り替える指標。 */
-export type SnowMetric = "depth" | "snowfall24h" | "snowfall6h" | "snowfall3h";
+export type SnowMetric = "depth" | "snowfall24h";
 
 export const SNOW_METRICS: readonly {
   id: SnowMetric;
   label: string;
   shortLabel: string;
+  /** 指標の意味を一言で。切り替えボタンに添える */
+  description: string;
 }[] = [
-  { id: "depth", label: "積雪深", shortLabel: "積雪" },
-  { id: "snowfall24h", label: "24時間降雪量", shortLabel: "24h降雪" },
-  { id: "snowfall6h", label: "6時間降雪量", shortLabel: "6h降雪" },
-  { id: "snowfall3h", label: "3時間降雪量", shortLabel: "3h降雪" },
+  { id: "depth", label: "積雪深", shortLabel: "積雪", description: "いま積もっている量" },
+  {
+    id: "snowfall24h",
+    label: "24時間降雪量",
+    shortLabel: "24h降雪",
+    description: "24時間に降った量",
+  },
 ];
 
 export function metricValue(observation: SnowObservation, metric: SnowMetric): number | null {
@@ -43,10 +46,6 @@ export function metricValue(observation: SnowObservation, metric: SnowMetric): n
       return observation.depthCm;
     case "snowfall24h":
       return observation.snowfall24hCm;
-    case "snowfall6h":
-      return observation.snowfall6hCm;
-    case "snowfall3h":
-      return observation.snowfall3hCm;
   }
 }
 
@@ -57,8 +56,6 @@ export function metricValue(observation: SnowObservation, metric: SnowMetric): n
 const LEVEL_THRESHOLDS: Record<SnowMetric, readonly number[]> = {
   depth: [0, 1, 10, 30, 60, 100],
   snowfall24h: [0, 1, 5, 10, 20, 30],
-  snowfall6h: [0, 1, 3, 5, 10, 15],
-  snowfall3h: [0, 1, 2, 4, 7, 10],
 };
 
 /** 段階の色。白に近い淡い青から深い青への単色系グラデーション（凡例と地図で共用）。 */

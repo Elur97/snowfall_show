@@ -27,8 +27,6 @@ export function StationDetail({ observation, metric }: StationDetailProps) {
   const subMetrics: { label: string; text: string }[] = [
     { label: "積雪深", text: formatValue(observation.depthCm, "cm") },
     { label: "24時間降雪", text: formatValue(observation.snowfall24hCm, "cm") },
-    { label: "6時間降雪", text: formatValue(observation.snowfall6hCm, "cm") },
-    { label: "3時間降雪", text: formatValue(observation.snowfall3hCm, "cm") },
     { label: "気温", text: formatValue(observation.tempC, "℃") },
     {
       label: "標高",
@@ -39,7 +37,7 @@ export function StationDetail({ observation, metric }: StationDetailProps) {
   return (
     <section
       aria-label={`${observation.name}の詳細`}
-      className="rounded-3xl bg-[var(--ink-panel)] p-5 text-[var(--on-ink-panel)]"
+      className="rounded-2xl bg-[var(--ink-panel)] p-5 text-[var(--on-ink-panel)]"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -60,7 +58,7 @@ export function StationDetail({ observation, metric }: StationDetailProps) {
 
       <SnowPile valueCm={value ?? 0} onDark className="mt-2 w-full" />
 
-      <dl className="mt-4 grid grid-cols-3 gap-x-4 gap-y-3 border-t border-white/10 pt-4">
+      <dl className="mt-4 grid grid-cols-4 gap-x-3 gap-y-3 border-t border-white/10 pt-4">
         {subMetrics.map((item) => (
           <div key={item.label}>
             <dt className="text-[11px] text-white/50">{item.label}</dt>

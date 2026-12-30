@@ -103,7 +103,7 @@ describe("mergeObservations", () => {
       values: new Map([["54841", 46]]),
     };
     const merged = mergeObservations(
-      { depth, snowfall3h: empty, snowfall6h: empty, snowfall24h },
+      { depth, snowfall24h },
       new Map([["54841", -1.2]]),
     );
     expect(merged).toHaveLength(1);
@@ -114,7 +114,6 @@ describe("mergeObservations", () => {
       municipality: "湯沢町",
       depthCm: 80,
       snowfall24hCm: 46,
-      snowfall3hCm: null,
       tempC: -1.2,
     });
   });
