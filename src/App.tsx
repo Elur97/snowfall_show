@@ -198,8 +198,9 @@ export function App() {
             </button>
           </div>
         ) : (
-          <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div>
+          // PCでは地図と地点詳細イラストを隣り合わせ、モバイルでは縦並び
+          <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div className="min-w-0 lg:sticky lg:top-4">
               <Suspense
                 fallback={
                   <div className="flex h-[420px] items-center justify-center rounded-lg border border-[var(--border)] bg-[#eef3f8] text-sm text-[var(--dim)] sm:h-[620px]">
@@ -221,7 +222,7 @@ export function App() {
               </Suspense>
             </div>
 
-            <div className="flex flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-6">
               {selected && <StationDetail observation={selected} metric={metric} />}
               <section aria-label={`${scopeLabel}の${metricLabel}ランキング`}>
                 <h2 className="text-base font-semibold tracking-tight">

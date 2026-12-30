@@ -66,16 +66,28 @@
   box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #111111;
 }
 
-/* Leaflet の円ラベル。白地・黒インクの方向性に合わせ、枠なしの小さな文字にする。 */
+/* 地図マーカーの当たり判定。見た目の円より広い透明な円（直径48px）。 */
+.snow-hit-area {
+  cursor: pointer;
+  outline: none;
+}
+
+/* Leaflet の円ラベル。指で押しやすい大きさと余白にする。 */
 .leaflet-tooltip.snow-tooltip {
-  background: rgb(255 255 255 / 0.88);
-  border: none;
+  background: rgb(255 255 255 / 0.94);
+  border: 1px solid rgb(17 17 17 / 0.08);
   border-radius: 999px;
-  box-shadow: none;
+  box-shadow: 0 1px 5px rgb(15 23 42 / 0.18);
   color: #1e293b;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 6px 10px;
+}
+.leaflet-tooltip.snow-tooltip--permanent {
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
 }
 .leaflet-tooltip.snow-tooltip::before {
   display: none;

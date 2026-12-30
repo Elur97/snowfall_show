@@ -45,7 +45,7 @@ export function SnowPile({ valueCm, onDark = false, className }: SnowPileProps) 
       viewBox="0 0 320 184"
       className={className}
       role="img"
-      aria-label={`雪の山の高さ ${valueCm}センチメートル`}
+      aria-label={`雪の山の高さ ${valueCm}センチメートル。雪だるまの隣で雪遊びをしようとしている人`}
     >
       {/* 降る雪 */}
       {[
@@ -98,6 +98,65 @@ export function SnowPile({ valueCm, onDark = false, className }: SnowPileProps) 
         stroke="#1e5eff"
         strokeLinejoin="round"
       />
+
+      {/* 雪遊びをしようとしている人（雪だるまの左隣で雪玉を持つ） */}
+      <g strokeLinecap="round" strokeLinejoin="round">
+        {/* 足元の雪玉 */}
+        <circle cx="218" cy={GROUND_Y - 4} r="5" fill="#ffffff" stroke={ink} strokeWidth="1.6" />
+        <circle cx="226" cy={GROUND_Y - 3} r="4" fill="#ffffff" stroke={ink} strokeWidth="1.6" />
+
+        {/* 脚とブーツ */}
+        <path d="M232 148 v11 M244 148 v11" stroke="#1e3a5f" strokeWidth="6" />
+        <path d="M226 162 h11 M239 162 h11" stroke="#111111" strokeWidth="4" />
+
+        {/* 左腕 */}
+        <path d="M230 134 L221 144" stroke="#f97316" strokeWidth="6" />
+        <circle cx="220" cy="145" r="3.4" fill="#ffd9b3" stroke={ink} strokeWidth="1.4" />
+
+        {/* コート */}
+        <path
+          d="M229 129 C234 126 243 126 247 129 L250 151 C243 154 233 154 226 151 Z"
+          fill="#f97316"
+          stroke={ink}
+          strokeWidth="2"
+        />
+        <path d="M238 131 v20" stroke="#c2410c" strokeWidth="1.6" />
+        <circle cx="238" cy="137" r="1.3" fill="#ffffff" />
+        <circle cx="238" cy="143" r="1.3" fill="#ffffff" />
+
+        {/* 雪だるまへ伸ばした右腕と雪玉 */}
+        <path d="M246 134 L253 123" stroke="#f97316" strokeWidth="6" />
+        <circle cx="254" cy="121" r="3.4" fill="#ffd9b3" stroke={ink} strokeWidth="1.4" />
+        <circle cx="257" cy="114" r="6" fill="#ffffff" stroke={ink} strokeWidth="1.8" />
+        <path d="M253 111 c2-2 5-2 7 0" fill="none" stroke="#c9d9f8" strokeWidth="1.6" />
+
+        {/* 頭 */}
+        <circle cx="238" cy="117" r="10" fill="#ffd9b3" stroke={ink} strokeWidth="2" />
+        <circle cx="234.5" cy="118" r="1.3" fill="#111111" />
+        <circle cx="241.5" cy="118" r="1.3" fill="#111111" />
+        <path d="M235 122 c2 2 4 2 6 0" fill="none" stroke="#111111" strokeWidth="1.5" />
+        <circle cx="231.5" cy="121.5" r="2" fill="#fda4af" opacity="0.75" />
+        <circle cx="244.5" cy="121.5" r="2" fill="#fda4af" opacity="0.75" />
+
+        {/* ニット帽 */}
+        <path
+          d="M227 114 C228 104 248 104 249 114 Z"
+          fill="#1e5eff"
+          stroke={ink}
+          strokeWidth="2"
+        />
+        <rect x="226" y="112" width="24" height="5" rx="2.5" fill="#1748c9" stroke={ink} strokeWidth="1.6" />
+        <circle cx="238" cy="103" r="4" fill="#ffffff" stroke={ink} strokeWidth="1.6" />
+
+        {/* マフラー */}
+        <path
+          d="M229 127 h18 l-2 6 h-14 Z"
+          fill="#38bdf8"
+          stroke={ink}
+          strokeWidth="1.6"
+        />
+        <path d="M231 132 l-2 9 h6 l1-8 Z" fill="#38bdf8" stroke={ink} strokeWidth="1.4" />
+      </g>
 
       {/* 地面 */}
       <line x1="8" y1={GROUND_Y} x2="312" y2={GROUND_Y} stroke={ink} strokeWidth="2" />

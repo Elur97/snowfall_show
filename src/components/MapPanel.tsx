@@ -18,6 +18,7 @@ import {
   type SnowMetric,
   type SnowObservation,
 } from "../domain/snow";
+import { nearestPointWithin } from "./mapTap";
 
 interface MapPanelProps {
   observations: SnowObservation[];
@@ -102,11 +103,16 @@ function radiusPx(valueCm: number, focus: MapPanelProps["focus"]): number {
   return Math.min(radius, focus === "japan" ? 16 : 26);
 }
 
-/** ラベルのおおよその幅 (px)。全角は約11px、半角は約6.5pxとして見積もる。 */
+/** 見た目の円より広い、指で押しやすい当たり判定の半径 (px)。直径48px。 */
+const TAP_RADIUS_PX = 24;
+/** 円の少し外側を押しても、最も近い地点を選べる距離 (px)。 */
+const NEAREST_TAP_DISTANCE_PX = 34;
+
+/** ラベルのおおよその幅 (px)。全角は約12.5px、半角は約7pxとして見積もる。 */
 function labelWidthPx(text: string): number {
-  let width = 12; // 左右パディング
+  let width = 22; // 左右パディングと枠の余白
   for (const char of text) {
-    width += char.charCodeAt(0) > 0xff ? 11 : 6.5;
+    width += char.charCodeAt(0) > 0xff ? 12.5 : 7;
   }
   return width;
 }
@@ -146,7 +152,7 @@ function choosePermanentLabels(
     const box = {
       left: center.x - width / 2 - 3,
       right: center.x + width / 2 + 3,
-      top: center.y - radiusPx(point.valueCm, focus) - 24,
+      top: center.y - radiusPx(point.valueCm, focus) - 36,
       bottom: center.y - radiusPx(point.valueCm, focus) - 2,
     };
     const overlaps = placed.some(
@@ -230,36 +236,91 @@ export function MapPanel({
     if (!layer || !map) return;
     layer.clearLayers();
     const permanentLabels = choosePermanentLabels(points, focus, selectedCode, map);
+    const selectPoint = (point: PlotPoint) => {
+      if (point.selectPrefecture) handlersRef.current.onSelectPrefecture(point.selectPrefecture);
+      else handlersRef.current.onSelect(point.selectCode);
+    };
+    const selectNearest = (tap: L.Point, fallback?: PlotPoint) => {
+      const candidates = points.map((point) => {
+        const center = map.latLngToContainerPoint([point.lat, point.lng]);
+        return { point, x: center.x, y: center.y };
+      });
+      const nearest = nearestPointWithin(candidates, tap, NEAREST_TAP_DISTANCE_PX);
+      if (nearest) selectPoint(nearest);
+      else if (fallback) selectPoint(fallback);
+    };
+    const onMapClick = (event: L.LeafletMouseEvent) => {
+      // 円・ラベルのクリックは各要素側で処理する。ここでは、その少し外側を
+      // 押した場合だけ最も近い地点を拾う（二重選択を避ける）。
+      const target = event.originalEvent.target;
+      if (
+        target instanceof Element &&
+        target.closest(".snow-hit-area, .snow-tooltip")
+      ) {
+        return;
+      }
+      selectNearest(event.containerPoint);
+    };
+    map.on("click", onMapClick);
+
     // 大きい円が小さい円を隠さないよう、値の小さい順に描く
     const sorted = [...points].sort((a, b) => a.valueCm - b.valueCm);
     for (const point of sorted) {
       const selected = point.selectCode !== null && point.selectCode === selectedCode;
-      const marker = L.circleMarker([point.lat, point.lng], {
-        radius: radiusPx(point.valueCm, focus) + (selected ? 3 : 0),
-        color: selected ? "#111111" : "#ffffff",
-        weight: selected ? 2.5 : 1.5,
-        fillColor: levelFor(metric, point.valueCm).color,
-        fillOpacity: point.valueCm > 0 ? 0.82 : 0.35,
-      });
+      const visualRadius = radiusPx(point.valueCm, focus) + (selected ? 3 : 0);
       const permanent = permanentLabels.has(point.key);
+
+      // 見た目より広い透明な当たり判定。常時表示されない県・地点にも
+      // 必ず付くので、名前が出ていない場所もタップで選べる。
+      const hitArea = L.circleMarker([point.lat, point.lng], {
+        radius: Math.max(TAP_RADIUS_PX, visualRadius),
+        stroke: false,
+        fillColor: "#ffffff",
+        fillOpacity: 0.001,
+        bubblingMouseEvents: true,
+        className: "snow-hit-area",
+      });
       const tooltipText = document.createElement("span");
       tooltipText.textContent = permanent
         ? focus === "japan"
           ? `${point.label} ${point.valueCm}cm`
           : point.label
         : point.title;
-      marker.bindTooltip(tooltipText, {
+      hitArea.bindTooltip(tooltipText, {
         permanent,
+        // 常時表示の地名ラベル自体もタップできるようにする
+        interactive: permanent,
         direction: "top",
         offset: [0, -radiusPx(point.valueCm, focus)],
-        className: "snow-tooltip",
+        className: permanent
+          ? "snow-tooltip snow-tooltip--permanent"
+          : "snow-tooltip",
       });
-      marker.on("click", () => {
-        if (point.selectPrefecture) handlersRef.current.onSelectPrefecture(point.selectPrefecture);
-        else handlersRef.current.onSelect(point.selectCode);
+      hitArea.on("click", (event: L.LeafletMouseEvent) => {
+        // 当たり判定が重なる密集地でも、中心が最も近い地点を選ぶ
+        selectNearest(event.containerPoint, point);
+      });
+      hitArea.addTo(layer);
+      hitArea.getElement()?.setAttribute("data-point-key", point.key);
+      if (permanent) {
+        hitArea.getTooltip()?.on("click", () => selectPoint(point));
+      }
+
+      const marker = L.circleMarker([point.lat, point.lng], {
+        radius: visualRadius,
+        color: selected ? "#111111" : "#ffffff",
+        weight: selected ? 2.5 : 1.5,
+        fillColor: levelFor(metric, point.valueCm).color,
+        fillOpacity: point.valueCm > 0 ? 0.82 : 0.35,
+        interactive: false,
+        className: "snow-circle",
       });
       marker.addTo(layer);
     }
+
+    return () => {
+      map.off("click", onMapClick);
+    };
   }, [points, metric, focus, selectedCode, zoom]);
 
   // 絞り込み範囲に合わせて表示範囲を移動する
@@ -307,8 +368,8 @@ export function MapPanel({
         ))}
         <span className="text-xs text-[var(--dim)]">
           {focus === "japan"
-            ? "円は都道府県ごとの最大値。大きい県だけ名前を表示。クリックでその県に絞り込み"
-            : "円の大きさも値に比例。大きい地点だけ名前を表示。クリックで地点を選択"}
+            ? "円は都道府県ごとの最大値。大きい県だけ名前を表示。円や名前をタップでその県に絞り込み"
+            : "円の大きさも値に比例。大きい地点だけ名前を表示。円や名前をタップで地点を選択"}
         </span>
       </div>
     </div>
