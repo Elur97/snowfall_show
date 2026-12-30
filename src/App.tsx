@@ -15,6 +15,7 @@ import { FilterBar } from "./components/FilterBar";
 import { RankingList } from "./components/RankingList";
 import { StationDetail } from "./components/StationDetail";
 import { StationSearch } from "./components/StationSearch";
+import { SnowfallCanvas } from "./components/SnowfallCanvas";
 
 // Leaflet は大きいので地図パネルだけ遅延読み込みする
 const MapPanel = lazy(() =>
@@ -74,17 +75,21 @@ export function App() {
     filtered.find((observation) => observation.code === selectedCode) ?? ranked[0] ?? null;
   const metricLabel = SNOW_METRICS.find((item) => item.id === metric)?.label ?? "";
   const scopeLabel = municipality ?? prefecture ?? "全国";
+  // 降る雪の量は表示中の最大値に連動させる（積雪深100cm / 24時間降雪30cmで最大）
+  const snowIntensity =
+    summary.maxValueCm === null
+      ? 0.2
+      : Math.min(Math.max(summary.maxValueCm / (metric === "depth" ? 100 : 30), 0.15), 1);
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+      <SnowfallCanvas intensity={snowIntensity} />
       <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6" aria-busy={snow.isFetching}>
         {/* ヘッダー行: 観測時刻・見出し・更新 */}
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs text-[var(--dim)]">
-              {snow.data?.observedAt
-                ? `気象庁アメダス ${formatObservedAt(snow.data.observedAt)}`
-                : "気象庁アメダス"}
+              {snow.data?.observedAt ? formatObservedAt(snow.data.observedAt) : "積雪データ"}
             </p>
             <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-tight sm:text-[28px]">
               {scopeLabel}の{metricLabel}
@@ -221,19 +226,6 @@ export function App() {
                   focus={municipality ? "municipality" : prefecture ? "prefecture" : "japan"}
                 />
               </Suspense>
-              <p className="mt-4 text-xs leading-relaxed text-[var(--dim)]">
-                出典:{" "}
-                <a
-                  href="https://www.jma.go.jp/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline decoration-[var(--border)] underline-offset-2"
-                >
-                  気象庁
-                </a>
-                「今後の雪」アメダス観測値（積雪深・降雪量は1時間ごと更新）。
-                地点は積雪を観測する{observations.length}地点。欠測地点は表示していません。
-              </p>
             </div>
 
             <div className="flex flex-col gap-6">
