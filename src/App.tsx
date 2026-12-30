@@ -15,7 +15,6 @@ import { FilterBar } from "./components/FilterBar";
 import { RankingList } from "./components/RankingList";
 import { StationDetail } from "./components/StationDetail";
 import { StationSearch } from "./components/StationSearch";
-import { SnowfallCanvas } from "./components/SnowfallCanvas";
 
 // Leaflet は大きいので地図パネルだけ遅延読み込みする
 const MapPanel = lazy(() =>
@@ -75,15 +74,9 @@ export function App() {
     filtered.find((observation) => observation.code === selectedCode) ?? ranked[0] ?? null;
   const metricLabel = SNOW_METRICS.find((item) => item.id === metric)?.label ?? "";
   const scopeLabel = municipality ?? prefecture ?? "全国";
-  // 降る雪の量は表示中の最大値に連動させる（積雪深100cm / 24時間降雪30cmで最大）
-  const snowIntensity =
-    summary.maxValueCm === null
-      ? 0.2
-      : Math.min(Math.max(summary.maxValueCm / (metric === "depth" ? 100 : 30), 0.15), 1);
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <SnowfallCanvas intensity={snowIntensity} />
       <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6" aria-busy={snow.isFetching}>
         {/* ヘッダー行: 観測時刻・見出し・更新 */}
         <div className="flex items-start justify-between gap-4">
