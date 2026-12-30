@@ -183,6 +183,8 @@ async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(url, {
     signal,
     headers: { accept: "application/json" },
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
   });
   if (!response.ok) {
     throw new Error(`気象庁データの取得に失敗しました (HTTP ${response.status})`);
@@ -197,7 +199,11 @@ function snowElementUrl(baseTime: string, element: string): string {
 /** 気温は補助情報。失敗しても積雪表示を止めないよう空 Map を返す。 */
 async function fetchTemps(signal: AbortSignal): Promise<Map<string, number>> {
   try {
-    const latestResponse = await fetch(`${JMA_BASE}/amedas/data/latest_time.txt`, { signal });
+    const latestResponse = await fetch(`${JMA_BASE}/amedas/data/latest_time.txt`, {
+      signal,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    });
     if (!latestResponse.ok) return new Map();
     const latestIso = (await latestResponse.text()).trim();
     const stamp = latestIso.replace(/[-:T]/g, "").slice(0, 14);

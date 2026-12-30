@@ -153,10 +153,12 @@ export function MapPanel({
         fillColor: levelFor(metric, point.valueCm).color,
         fillOpacity: 0.88,
       });
-      marker.bindTooltip(
+      const tooltipText = document.createElement("span");
+      tooltipText.textContent =
         focus === "japan" && point.valueCm > 0
           ? `${point.label} ${point.valueCm}cm`
-          : point.title,
+          : point.title;
+      marker.bindTooltip(tooltipText,
         {
           permanent: focus === "japan" || selected,
           direction: "top",

@@ -60,6 +60,11 @@ src/
   前回データ保持に倒します。
 - **地図**: Leaflet + OpenStreetMap タイル。地図パネルは遅延読み込みし、
   初期表示を軽くしています。
+- **セキュリティ**: CSP（接続先は気象庁、画像は OpenStreetMap タイルのみ許可）を
+  設定し、地点名などの外部データは React のテキスト描画と Leaflet ツールチップの
+  textContent 経由で表示して HTML として解釈させません。外部リンクは
+  `rel="noopener noreferrer"`、取得は `credentials: "omit"` です。
+  依存は lockfile で固定し、Dependabot で更新を監視します。
 
 ## 開発
 

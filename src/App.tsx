@@ -77,7 +77,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6" aria-busy={snow.isFetching}>
         {/* ヘッダー行: 観測時刻・見出し・更新 */}
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -103,7 +103,7 @@ export function App() {
             type="button"
             onClick={() => refresh.mutate()}
             disabled={refresh.isPending}
-            className="mt-5 h-9 shrink-0 rounded-full border border-[var(--text)] px-4 text-sm font-medium text-[var(--text)] transition-opacity disabled:opacity-40"
+            className="mt-5 h-10 shrink-0 rounded-full border border-[var(--text)] px-4 text-sm font-medium text-[var(--text)] transition-opacity disabled:opacity-40"
           >
             {refresh.isPending ? "取得中…" : "最新に更新"}
           </button>

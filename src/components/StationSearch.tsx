@@ -43,6 +43,12 @@ export function StationSearch({ observations, onPick }: StationSearchProps) {
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setQuery("");
+            setOpen(false);
+          }
+        }}
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
         className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm text-[var(--text)] outline-none placeholder:text-[var(--dim)] focus:border-[var(--text)]"
       />
