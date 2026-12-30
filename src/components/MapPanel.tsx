@@ -8,7 +8,7 @@
  */
 
 import L from "leaflet";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   levelFor,
   levelsFor,
@@ -92,7 +92,73 @@ function toPlotPoints(
 
 /** 値 (cm) から円の半径 (px)。面積が値に比例するよう平方根を取る。 */
 function radiusPx(valueCm: number, focus: MapPanelProps["focus"]): number {
-  return (focus === "japan" ? 6 : 5) + Math.sqrt(Math.max(valueCm, 0)) * 1.7;
+  if (valueCm <= 0) return focus === "japan" ? 3 : 4;
+  const radius =
+    focus === "japan"
+      ? 3.5 + Math.sqrt(valueCm) * 0.95
+      : 5 + Math.sqrt(valueCm) * 1.25;
+  return Math.min(radius, focus === "japan" ? 16 : 26);
+}
+
+/** ラベルのおおよその幅 (px)。全角は約11px、半角は約6.5pxとして見積もる。 */
+function labelWidthPx(text: string): number {
+  let width = 12; // 左右パディング
+  for (const char of text) {
+    width += char.charCodeAt(0) > 0xff ? 11 : 6.5;
+  }
+  return width;
+}
+
+/**
+ * 常時表示するラベルを選ぶ。値の大きい順に置いていき、
+ * 既に置いたラベルと重なるものは出さない（ホバー/タップでは出る）。
+ * 0cm は常時表示の対象外。選択中の地点だけは必ず出す。
+ */
+function choosePermanentLabels(
+  points: PlotPoint[],
+  focus: MapPanelProps["focus"],
+  selectedCode: string | null,
+  map: L.Map,
+): Set<string> {
+  const cap = focus === "japan" ? 14 : focus === "prefecture" ? 24 : points.length;
+  const candidates = points
+    .filter(
+      (point) =>
+        point.valueCm > 0 ||
+        (point.selectCode !== null && point.selectCode === selectedCode),
+    )
+    .sort((a, b) => {
+      const aSelected = a.selectCode !== null && a.selectCode === selectedCode;
+      const bSelected = b.selectCode !== null && b.selectCode === selectedCode;
+      if (aSelected !== bSelected) return aSelected ? -1 : 1;
+      return b.valueCm - a.valueCm;
+    });
+  const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+  const chosen = new Set<string>();
+  for (const point of candidates) {
+    if (chosen.size >= cap) break;
+    const text =
+      focus === "japan" ? `${point.label} ${point.valueCm}cm` : point.label;
+    const center = map.latLngToContainerPoint([point.lat, point.lng]);
+    const width = labelWidthPx(text);
+    const box = {
+      left: center.x - width / 2 - 3,
+      right: center.x + width / 2 + 3,
+      top: center.y - radiusPx(point.valueCm, focus) - 24,
+      bottom: center.y - radiusPx(point.valueCm, focus) - 2,
+    };
+    const overlaps = placed.some(
+      (other) =>
+        box.left < other.right &&
+        box.right > other.left &&
+        box.top < other.bottom &&
+        box.bottom > other.top,
+    );
+    if (overlaps) continue;
+    placed.push(box);
+    chosen.add(point.key);
+  }
+  return chosen;
 }
 
 const JAPAN_BOUNDS = L.latLngBounds([30.5, 129], [45.8, 146.5]);
@@ -108,6 +174,8 @@ export function MapPanel({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  // ズームが変わるとラベルの重なり具合が変わるので描き直す
+  const [zoom, setZoom] = useState<number | null>(null);
   // クリックハンドラから最新の props を参照するための ref
   const handlersRef = useRef({ onSelect, onSelectPrefecture });
   handlersRef.current = { onSelect, onSelectPrefecture };
@@ -132,6 +200,8 @@ export function MapPanel({
     map.fitBounds(JAPAN_BOUNDS);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+    setZoom(map.getZoom());
+    map.on("zoomend", () => setZoom(map.getZoom()));
     return () => {
       map.remove();
       mapRef.current = null;
@@ -139,40 +209,44 @@ export function MapPanel({
     };
   }, []);
 
-  // 円の描画。points / 選択状態が変わるたびに張り替える。
+  // 円の描画。points / 選択状態 / ズームが変わるたびに張り替える。
   useEffect(() => {
     const layer = layerRef.current;
-    if (!layer) return;
+    const map = mapRef.current;
+    if (!layer || !map) return;
     layer.clearLayers();
-    for (const point of points) {
+    const permanentLabels = choosePermanentLabels(points, focus, selectedCode, map);
+    // 大きい円が小さい円を隠さないよう、値の小さい順に描く
+    const sorted = [...points].sort((a, b) => a.valueCm - b.valueCm);
+    for (const point of sorted) {
       const selected = point.selectCode !== null && point.selectCode === selectedCode;
       const marker = L.circleMarker([point.lat, point.lng], {
         radius: radiusPx(point.valueCm, focus) + (selected ? 3 : 0),
         color: selected ? "#111111" : "#ffffff",
         weight: selected ? 2.5 : 1.5,
         fillColor: levelFor(metric, point.valueCm).color,
-        fillOpacity: 0.88,
+        fillOpacity: point.valueCm > 0 ? 0.82 : 0.35,
       });
+      const permanent = permanentLabels.has(point.key);
       const tooltipText = document.createElement("span");
-      tooltipText.textContent =
-        focus === "japan" && point.valueCm > 0
+      tooltipText.textContent = permanent
+        ? focus === "japan"
           ? `${point.label} ${point.valueCm}cm`
-          : point.title;
-      marker.bindTooltip(tooltipText,
-        {
-          permanent: focus === "japan" || selected,
-          direction: "top",
-          offset: [0, -radiusPx(point.valueCm, focus)],
-          className: "snow-tooltip",
-        },
-      );
+          : point.label
+        : point.title;
+      marker.bindTooltip(tooltipText, {
+        permanent,
+        direction: "top",
+        offset: [0, -radiusPx(point.valueCm, focus)],
+        className: "snow-tooltip",
+      });
       marker.on("click", () => {
         if (point.selectPrefecture) handlersRef.current.onSelectPrefecture(point.selectPrefecture);
         else handlersRef.current.onSelect(point.selectCode);
       });
       marker.addTo(layer);
     }
-  }, [points, metric, focus, selectedCode]);
+  }, [points, metric, focus, selectedCode, zoom]);
 
   // 絞り込み範囲に合わせて表示範囲を移動する
   const focusKey = `${focus}:${points.map((point) => point.key).join(",")}`;
@@ -219,8 +293,8 @@ export function MapPanel({
         ))}
         <span className="text-xs text-[var(--dim)]">
           {focus === "japan"
-            ? "円は都道府県ごとの最大値。クリックでその県に絞り込み"
-            : "円の大きさも値に比例。クリックで地点を選択"}
+            ? "円は都道府県ごとの最大値。大きい県だけ名前を表示。クリックでその県に絞り込み"
+            : "円の大きさも値に比例。大きい地点だけ名前を表示。クリックで地点を選択"}
         </span>
       </div>
     </div>
